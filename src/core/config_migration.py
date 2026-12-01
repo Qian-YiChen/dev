@@ -43,6 +43,75 @@ def migrate_trigger_task_config(task_name: str, previous_trigger_name: str) -> N
             merged.replace(target)
 
 
+def migrate_collection_switches() -> None:
+    """沿用旧任务的总启用状态。首次加载时由新任务提供三个类别的默认值。"""
+    target = Path(get_relative_path(Config.config_folder, "AutoPickupTask.json"))
+    current = read_json_file(target)
+    if current is None:
+        current = {}
+    if not isinstance(current, dict) or any(key in current for key in ("拾取", "挖矿", "砍树")):
+        return
+
+    if current.get("_enabled") is True:
+        return
+    for filename in ("AutoMiningTask.json", "AutoLoggingTask.json"):
+        old = read_json_file(target.with_name(filename))
+        if isinstance(old, dict) and old.get("_enabled") is True:
+            with TemporaryDirectory(dir=target.parent) as folder:
+                merged = Path(folder, target.name)
+                write_json_file(merged, current | {"_enabled": True})
+                merged.replace(target)
+            return
+
+
+def migrate_minigame_config() -> None:
+    """合并小游戏的历史开关及校准参数，优先保留已写入新任务的值。"""
+    target = Path(get_relative_path(Config.config_folder, "AutoMinigameTask.json"))
+    current = read_json_file(target)
+    if current is None:
+        current = {}
+    if not isinstance(current, dict):
+        return
+
+    games = {
+        "祖赞卡之梯": ("AutoJenga", ("_input_lead_ms", "_fall_time_ms", "_drift_time_ms")),
+        "音游": ("AutoRhythm", ("输入延迟 (ms)",)),
+        "宝箱开锁": ("TreasureUnlock", (
+            "_校准稳定帧数", "_校准位置容差", "_校准超时(秒)", "_消失确认时长(秒)",
+            "_消失确认超时(秒)", "_条带存在阈值", "_完成确认时长(秒)", "_点击重试上限",
+            "_钥匙丢失超时(秒)", "_单次运行时长上限(秒)", "_检测间隔(秒)", "画调试框",
+        )),
+    }
+    merged = current.copy()
+    for option, (name, settings) in games.items():
+        if option in current and all(key in current for key in settings):
+            continue
+        legacy = read_json_file(target.with_name(f"{name}Task.json")) or {}
+        if not isinstance(legacy, dict):
+            continue
+        if "_enabled" not in legacy:
+            # 早期版本将手动任务和触发任务分开保存，触发配置优先。
+            trigger = read_json_file(target.with_name(f"{name}TriggerTask.json"))
+            if isinstance(trigger, dict) and "_enabled" in trigger:
+                legacy = legacy | trigger
+        if legacy:
+            merged.setdefault(option, legacy.get("_enabled") is True)
+            for key in settings:
+                if key in legacy:
+                    merged.setdefault(key, legacy[key])
+
+    if not any(option in merged for option in games):
+        return
+    for option in games:
+        merged.setdefault(option, False)
+    merged.setdefault("_enabled", any(merged[option] is True for option in games))
+    if merged != current:
+        with TemporaryDirectory(dir=target.parent) as folder:
+            temp = Path(folder, target.name)
+            write_json_file(temp, merged)
+            temp.replace(target)
+
+
 def migrate_config_file_keys(task_class_name: str, migrations: dict[str, str]) -> None:
     """扫描 JSON 中的每个 key，到 migrations 中双向查找并同步。
 

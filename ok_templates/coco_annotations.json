@@ -299,6 +299,18 @@
       "file_name": "screenshot_20261129_173024.png",
       "width": 1920,
       "height": 1080
+    },
+    {
+      "id": 67,
+      "file_name": "gathering_mining.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": 68,
+      "file_name": "gathering_logging.png",
+      "width": 1920,
+      "height": 1080
     }
   ],
   "annotations": [
@@ -1068,6 +1080,32 @@
       ],
       "area": 4270,
       "iscrowd": 0
+    },
+    {
+      "id": 99,
+      "image_id": 67,
+      "category_id": 67,
+      "bbox": [
+        1154,
+        554,
+        31,
+        30
+      ],
+      "area": 930,
+      "iscrowd": 0
+    },
+    {
+      "id": 100,
+      "image_id": 68,
+      "category_id": 68,
+      "bbox": [
+        1154,
+        554,
+        31,
+        30
+      ],
+      "area": 930,
+      "iscrowd": 0
     }
   ],
   "categories": [
@@ -1358,6 +1396,16 @@
     {
       "id": 66,
       "name": "mail_claimed_popup",
+      "supercategory": ""
+    },
+    {
+      "id": 67,
+      "name": "interact_mining",
+      "supercategory": ""
+    },
+    {
+      "id": 68,
+      "name": "interact_logging",
       "supercategory": ""
     }
   ]
