@@ -20,7 +20,7 @@ class MyMixin:
 """
 
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from ok.util.config import Config
 from ok.util.file import get_relative_path, read_json_file, write_json_file
@@ -44,24 +44,42 @@ def migrate_trigger_task_config(task_name: str, previous_trigger_name: str) -> N
 
 
 def migrate_collection_switches() -> None:
-    """沿用旧任务的总启用状态。首次加载时由新任务提供三个类别的默认值。"""
+    """继承三个独立任务的开关，保留已经保存的收集设置。"""
     target = Path(get_relative_path(Config.config_folder, "AutoPickupTask.json"))
     current = read_json_file(target)
     if current is None:
         current = {}
-    if not isinstance(current, dict) or any(key in current for key in ("拾取", "挖矿", "砍树")):
+    options = ("拾取", "挖矿", "砍树")
+    if not isinstance(current, dict) or all(key in current for key in (*options, "_enabled")):
         return
 
-    if current.get("_enabled") is True:
-        return
-    for filename in ("AutoMiningTask.json", "AutoLoggingTask.json"):
+    # 拾取沿用原文件名。旧文件的 _enabled 表示拾取，新文件的 _enabled 表示总开关。
+    has_collection_settings = any(key in current or f"{key}黑名单" in current for key in options)
+    legacy = {}
+    if not has_collection_settings and isinstance(current.get("_enabled"), bool):
+        legacy["拾取"] = current["_enabled"]
+    for option, filename in (("挖矿", "AutoMiningTask.json"), ("砍树", "AutoLoggingTask.json")):
         old = read_json_file(target.with_name(filename))
-        if isinstance(old, dict) and old.get("_enabled") is True:
-            with TemporaryDirectory(dir=target.parent) as folder:
-                merged = Path(folder, target.name)
-                write_json_file(merged, current | {"_enabled": True})
-                merged.replace(target)
-            return
+        if isinstance(old, dict) and isinstance(old.get("_enabled"), bool):
+            legacy[option] = old["_enabled"]
+    if not legacy:
+        return
+
+    merged = current.copy()
+    for option in options:
+        # 全旧配置中缺失的独立任务默认关闭；新配置中缺失的拾取选项按新版默认开启。
+        merged.setdefault(option, legacy.get(option, has_collection_settings and option == "拾取"))
+    if not has_collection_settings or "_enabled" not in current:
+        merged["_enabled"] = any(merged[option] is True for option in options)
+
+    # 与普通配置文件一样继承 configs 目录的 Windows ACL，关闭句柄后再原子替换。
+    with NamedTemporaryFile(dir=target.parent, prefix=".AutoPickupTask-", delete=False) as staged:
+        temp = Path(staged.name)
+    try:
+        write_json_file(temp, merged)
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 def migrate_minigame_config() -> None:

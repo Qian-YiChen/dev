@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from contextlib import chdir
@@ -7,7 +8,12 @@ from unittest.mock import Mock, patch
 
 from ok.util.config import Config
 
-from src.core.config_migration import apply_value_migrations, migrate_config_file_keys, migrate_minigame_config
+from src.core.config_migration import (
+    apply_value_migrations,
+    migrate_collection_switches,
+    migrate_config_file_keys,
+    migrate_minigame_config,
+)
 from src.tasks.trigger.auto_pickup_task import AutoPickupTask
 
 
@@ -59,7 +65,98 @@ class TestConfigMigration(unittest.TestCase):
             self.assertEqual(json.loads(target.read_text(encoding="utf8")),
                              {"_enabled": False, "祖赞卡之梯": True, "音游": True, "宝箱开锁": False})
 
-    def test_collection_migrates_old_switches_only_once(self):
+    def test_collection_clean_install_uses_new_defaults(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(Config, "config_folder", folder):
+            migrate_collection_switches()
+            self.assertFalse((Path(folder) / "AutoPickupTask.json").exists())
+            task = AutoPickupTask(Mock(), Mock())
+            task.load_config()
+            self.assertIs(task.config["_enabled"], False)
+            self.assertIs(task.config["拾取"], True)
+            self.assertIs(task.config["挖矿"], False)
+            self.assertIs(task.config["砍树"], False)
+
+    def test_collection_inherits_independent_legacy_switches(self):
+        # None 表示用户没有该独立任务的配置文件。
+        for states in ((False, False, False), (True, True, False), (False, None, None),
+                       (None, True, None), (None, None, True)):
+            with (
+                self.subTest(states=states),
+                tempfile.TemporaryDirectory() as folder,
+                patch.object(Config, "config_folder", folder),
+            ):
+                root = Path(folder)
+                for name, state in zip(("AutoPickupTask", "AutoMiningTask", "AutoLoggingTask"), states, strict=True):
+                    if state is not None:
+                        (root / f"{name}.json").write_text(json.dumps({"_enabled": state}), encoding="utf8")
+                target = root / "AutoPickupTask.json"
+                sources = {path: path.read_bytes() for path in root.glob("*.json") if path != target}
+                migrate_collection_switches()
+                expected = dict(zip(("拾取", "挖矿", "砍树"), map(bool, states), strict=True))
+                expected["_enabled"] = any(states)
+                self.assertEqual(json.loads(target.read_text(encoding="utf8")), expected)
+                self.assertEqual({path: path.read_bytes() for path in sources}, sources)
+                with patch("src.core.config_migration.write_json_file") as write:
+                    migrate_collection_switches()
+                    write.assert_not_called()
+
+    def test_collection_partial_new_config_preserves_saved_values(self):
+        for current in ({"_enabled": False, "砍树": False, "拾取黑名单": "商店", "自定义": ["保留"]},
+                        {"_enabled": False, "砍树黑名单": "红果"}, {"拾取": False, "挖矿黑名单": "尘石"}):
+            with (
+                self.subTest(current=current),
+                tempfile.TemporaryDirectory() as folder,
+                patch.object(Config, "config_folder", folder),
+            ):
+                root = Path(folder)
+                target = root / "AutoPickupTask.json"
+                target.write_text(json.dumps(current), encoding="utf8")
+                (root / "AutoMiningTask.json").write_text('{"_enabled":true}', encoding="utf8")
+                (root / "AutoLoggingTask.json").write_text('{"_enabled":true}', encoding="utf8")
+                migrate_collection_switches()
+                self.assertEqual(json.loads(target.read_text(encoding="utf8")),
+                                 {"_enabled": True, "拾取": True, "挖矿": True, "砍树": True} | current)
+
+    def test_collection_new_settings_without_legacy_files_keep_master_default(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(Config, "config_folder", folder):
+            target = Path(folder) / "AutoPickupTask.json"
+            target.write_text(json.dumps({"挖矿": True, "砍树黑名单": "红果"}), encoding="utf8")
+            original = target.read_bytes()
+            migrate_collection_switches()
+            self.assertEqual(target.read_bytes(), original)
+            task = AutoPickupTask(Mock(), Mock())
+            task.load_config()
+            self.assertEqual(dict(task.config), task.default_config | {"_enabled": False, "挖矿": True, "砍树黑名单": "红果"})
+
+    @unittest.skipUnless(os.name == "nt", "Windows 文件权限")
+    def test_collection_config_inherits_same_acl_as_normal_config(self):
+        import win32security
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(Config, "config_folder", folder):
+            root = Path(folder)
+            source = root / "AutoMiningTask.json"
+            source.write_text('{"_enabled":true}', encoding="utf8")
+            migrate_collection_switches()
+            acl = win32security.DACL_SECURITY_INFORMATION
+
+            def dacl(path):
+                descriptor = win32security.GetFileSecurity(str(path), acl)
+                return win32security.ConvertSecurityDescriptorToStringSecurityDescriptor(descriptor, 1, acl)
+
+            self.assertEqual(dacl(root / "AutoPickupTask.json"), dacl(source))
+
+    def test_collection_failed_write_keeps_original_file(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(Config, "config_folder", folder):
+            root = Path(folder)
+            target = root / "AutoPickupTask.json"
+            target.write_text('{"_enabled":false}', encoding="utf8")
+            original = target.read_bytes()
+            with patch("src.core.config_migration.write_json_file", side_effect=OSError), self.assertRaises(OSError):
+                migrate_collection_switches()
+            self.assertEqual(target.read_bytes(), original)
+            self.assertEqual(list(root.iterdir()), [target])
+
+    def test_collection_keeps_manual_changes_and_reset_after_upgrade(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(Config, "config_folder", folder):
             root = Path(folder)
             pickup = root / "AutoPickupTask.json"
@@ -68,8 +165,9 @@ class TestConfigMigration(unittest.TestCase):
             (root / "AutoLoggingTask.json").write_text('{"_enabled":true}', encoding="utf8")
             task = AutoPickupTask(Mock(), Mock())
             task.load_config()
-            self.assertEqual(dict(task.config), task.default_config | {"_enabled": True})
-            for key, value in {"_enabled": False, "拾取": False, "挖矿": True, "砍树": True, "拾取黑名单": "低木"}.items():
+            self.assertEqual(dict(task.config),
+                             task.default_config | {"_enabled": True, "拾取": False, "挖矿": True, "砍树": True})
+            for key, value in {"_enabled": False, "挖矿": False, "拾取黑名单": "低木"}.items():
                 task.config[key] = value
             restarted = AutoPickupTask(Mock(), Mock())
             restarted.load_config()
