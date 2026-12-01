@@ -1,4 +1,5 @@
 import time
+from contextlib import contextmanager
 
 import numpy as np
 import psutil
@@ -12,7 +13,7 @@ from src.interaction.mouse import active_and_send_mouse_delta
 
 
 class ManualCaptureError(RuntimeError):
-    """本次手动截图未取得可用的游戏画面。"""
+    """本次截图未取得可用的前台游戏画面。"""
 
 
 def _is_capture_window_foreground(window) -> bool:
@@ -49,26 +50,32 @@ def _focus_capture_window(window, device) -> bool:
     return _is_capture_window_foreground(window)
 
 
-def capture_manual_frame(device):
-    """手动截图先置前当前设备的游戏窗口，取回新帧时再次核对窗口和焦点。"""
-    method = getattr(device, "capture_method", None)
+@contextmanager
+def foreground_capture_window(device, method):
+    """在当前游戏窗口置前后允许取帧，返回结果前再次核对捕获目标与焦点。"""
     if method is None:
         raise ManualCaptureError("请先连接游戏窗口，再截图。")
     window = getattr(device, "hwnd_window", None)
     try:
-        focused = _focus_capture_window(window, device)
+        focused = device.capture_method is method and _focus_capture_window(window, device)
     except (OSError, pywintypes.error):
         focused = False
-    if not focused or device.capture_method is not method:
+    if not focused or device.capture_method is not method or device.hwnd_window is not window:
         raise ManualCaptureError("无法将游戏窗口置于前台，已取消截图。")
     hwnd = window.hwnd
-    try:
-        frame = method.get_frame(busy_wait=CAPTURE_BUSY_WAIT)
-    except CaptureException as exc:
-        raise ManualCaptureError("未能获取游戏画面，请重试。") from exc
+    yield method
     if (device.capture_method is not method or device.hwnd_window is not window
             or window.hwnd != hwnd or not _is_capture_window_foreground(window)):
         raise ManualCaptureError("截图时游戏窗口已失去焦点，请重试。")
+
+
+def capture_manual_frame(device):
+    """手动截图先置前当前设备的游戏窗口，取回新帧时再次核对窗口和焦点。"""
+    with foreground_capture_window(device, getattr(device, "capture_method", None)) as method:
+        try:
+            frame = method.get_frame(busy_wait=CAPTURE_BUSY_WAIT)
+        except CaptureException as exc:
+            raise ManualCaptureError("未能获取游戏画面，请重试。") from exc
     if frame is None:
         raise ManualCaptureError("未能获取游戏画面，请重试。")
     return frame

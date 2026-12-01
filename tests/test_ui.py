@@ -6,7 +6,7 @@ from ok import WaitFailedException
 
 from src.core.base_game_task import BaseGameTask
 from src.core.base_mixin.ui_mixin import UIMixin
-from src.data.page import Page
+from src.data.page import Page, PageNotFoundError
 
 
 class MockTask(UIMixin):
@@ -29,7 +29,10 @@ class MockTask(UIMixin):
         return self.disabled
 
     def next_frame(self):
-        pass
+        return self.current_features
+
+    def is_loading_screen(self, frame=None):
+        return "loading" in (self.current_features if frame is None else frame)
 
     def sleep(self, seconds):
         pass
@@ -203,6 +206,18 @@ class TestUIMixin(unittest.TestCase):
     def tearDown(self):
         Page.clear_all_pages()
 
+    def replay_frames(self, timeline):
+        frames = iter(timeline)
+        now = 0.0
+
+        def next_frame():
+            nonlocal now
+            now, self.task.current_features = next(frames)
+            return self.task.current_features
+
+        self.task.next_frame = next_frame
+        self.task.active_time = lambda: now
+
     def test_ui_page_appear(self):
         p = Page("feat_home", name="home")
         self.assertFalse(self.task.ui_page_appear(p))
@@ -284,6 +299,40 @@ class TestUIMixin(unittest.TestCase):
     def test_ui_goto_unknown_destination(self):
         with self.assertRaises(KeyError):
             self.task.ui_goto("unregistered")
+
+    def test_loading_resets_unknown_time_and_suppresses_page_actions(self):
+        dest = Page("feat_dest", name="dest")
+        Page("feat_start", name="start").link("go", dest)
+        Page.build()
+        self.replay_frames([
+            (0, set()), (2.9, set()),
+            (3.5, {"loading", "feat_start"}), (8, {"loading", "feat_dest"}),
+            (10, set()), (12.9, set()), (13, {"feat_dest"}),
+        ])
+
+        self.assertTrue(self.task.ui_goto(dest, time_out=20, page_not_found_tolerance=3))
+        self.assertEqual(self.task.active_time(), 13)
+        self.assertEqual(self.task.clicks, [])
+
+    def test_unknown_page_after_loading_gets_full_tolerance(self):
+        dest = Page("feat_dest", name="dest")
+        self.replay_frames([
+            (0, set()), (2, {"loading"}), (7, {"loading"}),
+            (9, set()), (11.9, set()), (12.1, set()),
+        ])
+
+        with self.assertRaises(PageNotFoundError):
+            self.task.ui_goto(dest, time_out=20, page_not_found_tolerance=3)
+        self.assertEqual(self.task.active_time(), 12.1)
+
+    def test_ui_ensure_loading_respects_navigation_timeout(self):
+        dest = Page("feat_dest", name="dest")
+        self.replay_frames([(t, {"loading", "feat_dest"}) for t in (0, 1, 5, 8)])
+
+        with self.assertRaises(WaitFailedException):
+            self.task.ui_ensure(dest, time_out=8)
+        self.assertEqual(self.task.active_time(), 8)
+        self.assertEqual(self.task.clicks, [])
 
     def test_ui_goto_timeout(self):
         p_start = Page("feat_start", name="start")

@@ -287,5 +287,8 @@ page_big_month_card = Page(
 )
 page_main.link(_send_key('f2'), page_big_month_card, _send_key('esc'))
 
+# login
+page_login = Page(FeatureList.login_out).link(_click_box(0.4786, 0.8722, 0.5245, 0.9120), page_main)
+
 
 Page.build()

@@ -151,12 +151,6 @@
       "height": 1080
     },
     {
-      "id": 37,
-      "file_name": "screenshot_20260924_233855.png",
-      "width": 1920,
-      "height": 1080
-    },
-    {
       "id": 38,
       "file_name": "screenshot_20260924_233956.png",
       "width": 1920,
@@ -311,6 +305,12 @@
       "file_name": "3.png",
       "width": 1920,
       "height": 1080
+    },
+    {
+      "id": 72,
+      "file_name": "screenshot_20261201_194738.png",
+      "width": 1920,
+      "height": 1080
     }
   ],
   "annotations": [
@@ -364,19 +364,6 @@
         20
       ],
       "area": 460,
-      "iscrowd": 0
-    },
-    {
-      "id": 5,
-      "image_id": 3,
-      "category_id": 3,
-      "bbox": [
-        1850,
-        1014,
-        29,
-        25
-      ],
-      "area": 725,
       "iscrowd": 0
     },
     {
@@ -676,19 +663,6 @@
         21
       ],
       "area": 420,
-      "iscrowd": 0
-    },
-    {
-      "id": 38,
-      "image_id": 37,
-      "category_id": 32,
-      "bbox": [
-        290,
-        944,
-        28,
-        10
-      ],
-      "area": 280,
       "iscrowd": 0
     },
     {
@@ -1106,6 +1080,19 @@
       ],
       "area": 4270,
       "iscrowd": 0
+    },
+    {
+      "id": 99,
+      "image_id": 72,
+      "category_id": 3,
+      "bbox": [
+        1830,
+        704,
+        29,
+        25
+      ],
+      "area": 725,
+      "iscrowd": 0
     }
   ],
   "categories": [
@@ -1246,11 +1233,6 @@
     {
       "id": 31,
       "name": "commission_button_start_commission",
-      "supercategory": ""
-    },
-    {
-      "id": 32,
-      "name": "loading_check",
       "supercategory": ""
     },
     {

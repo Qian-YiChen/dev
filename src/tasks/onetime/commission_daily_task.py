@@ -203,7 +203,7 @@ class CommissionDailyTask(BaseGameTask):
 
     def _get_power(self):
         for _ in self.loop(3, raise_if_time_out=CannotFindException('Failed to get power.')):
-            boxes = self.ocr(box=self.box_of_screen(0.8635, 0.0417, 0.9187, 0.0593))
+            boxes = self.ocr(box=self.box_of_screen(0.8693, 0.0278, 0.9172, 0.0537))
             if not boxes or not (result := boxes[0].name):
                 continue
             if result.count('/') != 1:

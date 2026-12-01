@@ -45,7 +45,6 @@ class FeatureList(str, Enum):
     interact_collect_key = 'interact_collect_key'
     interact_logging = 'interact_logging'
     interact_mining = 'interact_mining'
-    loading_check = 'loading_check'
     login_in = 'login_in'
     login_out = 'login_out'
     mail_button_claim_all = 'mail_button_claim_all'

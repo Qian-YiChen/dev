@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import time
 from typing import Any
 
 from ok import Logger, WaitFailedException
 
 from src.data.page import Page, PageNotFoundError
+from src.image.loading_screen import loading_screen_visible
 
 logger = Logger.get_logger(__name__)
 
@@ -14,6 +14,10 @@ class UIMixin:
     """UI 路由导航 Mixin，提供基于 Page 拓扑的状态检测与跳转能力。"""
 
     once_sleep_time = 1.5
+
+    def is_loading_screen(self, frame=None) -> bool:
+        """判断游戏是否处于加载界面，可传入已有帧。"""
+        return loading_screen_visible(self.frame if frame is None else frame)
 
     def ui_page_appear(self, page: Page | str) -> bool:
         """检查当前帧是否匹配指定页面的特征。"""
@@ -43,7 +47,7 @@ class UIMixin:
             time_out: 最大导航超时时间（秒）。
             interval: 页面切换动作后的防抖等待时间（秒），默认为 1.5。
             page_not_found_tolerance: 连续无法识别当前所在页面的最大容忍时间（秒）。
-                超过此时间仍未能匹配任何已注册页面时抛出 PageNotFoundError。
+                加载帧会重置此计时。超时仍未匹配任何页面时抛出 PageNotFoundError。
 
         Returns:
             bool: 是否成功到达目标页面。
@@ -63,7 +67,7 @@ class UIMixin:
         page_not_found_time = None
 
         try:
-            for _ in self.loop(time_out, yield_frame=True, raise_if_time_out=False):
+            for frame in self.loop(time_out, raise_if_time_out=False):
                 # 检查任务退出信号与禁用状态
                 if (
                     hasattr(self, "executor")
@@ -76,19 +80,23 @@ class UIMixin:
                     logger.info("UI goto aborted: task is disabled")
                     return False
 
-                # 已到达目标页面
-                if self.ui_page_appear(page=dest_page):
-                    logger.info(f"Page arrived: {dest_page}")
-                    return True
-
-                # 遍历所有已连通的页面并寻找当前所在页面
                 current_page: Page | None = None
-                for page in Page.iter_pages():
-                    if page.parent is None or page.check_feature is None:
+                if frame is not None:
+                    if self.is_loading_screen(frame):
+                        page_not_found_time = None
+                        self.sleep(0.1)
                         continue
-                    if self.ui_page_appear(page):
-                        current_page = page
-                        break
+
+                    if self.ui_page_appear(page=dest_page):
+                        logger.info(f"Page arrived: {dest_page}")
+                        return True
+
+                    for page in Page.iter_pages():
+                        if page.parent is None or page.check_feature is None:
+                            continue
+                        if self.ui_page_appear(page):
+                            current_page = page
+                            break
 
                 if current_page is not None:
                     page_not_found_time = None
@@ -100,11 +108,12 @@ class UIMixin:
                         if interval > 0:
                             self.sleep(interval)
                 else:
+                    now = self.active_time()
                     if page_not_found_time is None:
-                        page_not_found_time = time.monotonic()
-                    elif time.monotonic() - page_not_found_time > page_not_found_tolerance:
+                        page_not_found_time = now
+                    elif now - page_not_found_time > page_not_found_tolerance:
                         raise PageNotFoundError('Unknown page.')
-                    time.sleep(0.1)
+                    self.sleep(0.1)
 
             # 超时检测
             logger.error(f"UI goto {dest_page} timed out after {time_out}s")
@@ -129,7 +138,7 @@ class UIMixin:
         Returns:
             bool: 是否成功处于目标页面。
         """
-        self.next_frame()
-        if self.ui_page_appear(page):
+        frame = self.next_frame()
+        if frame is not None and not self.is_loading_screen(frame) and self.ui_page_appear(page):
             return True
         return self.ui_goto(page, time_out=time_out)
