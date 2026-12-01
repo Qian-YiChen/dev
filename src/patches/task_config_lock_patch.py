@@ -10,6 +10,7 @@ def install_task_config_lock_patch():
         return
 
     from ok.ui.qt.tasks.tasks_page import TaskDetail
+
     from src.gui.collapsible_text_editor import CollapsibleTextEditor
 
     original_refresh = TaskDetail.refresh

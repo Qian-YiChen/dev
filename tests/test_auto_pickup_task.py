@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import cv2
@@ -45,7 +46,7 @@ def _build_task(frame=INITIAL_FRAME, feature_set=None):
     else:
         executor.method.width = 1920
         executor.method.height = 1080
-    task = AutoPickupTask(executor, mock.MagicMock())
+    task = AutoPickupTask(executor, SimpleNamespace(tr=str))
     task.config = task.default_config.copy()
     task.ocr = mock.Mock(return_value=[Box(0, 0, 30, 10, name="低木枝", confidence=0.95)])
     if feature_set is None:

@@ -7,6 +7,7 @@ from ok.ui.qt.kit.buttons import Button
 from ok.ui.qt.tasks import config_form
 from ok.ui.qt.tasks.config_editors import ConfigEditor
 from PySide6.QtWidgets import QMenu
+
 from src.gui.collapsible_text_editor import CollapsibleTextEditor
 
 _PATCH_INSTALLED = False

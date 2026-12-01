@@ -2,6 +2,7 @@
 
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import cv2
@@ -38,7 +39,7 @@ class TestToolGatheringTask(unittest.TestCase):
         executor.feature_set = self.templates
         executor.method.width = 1920
         executor.method.height = 1080
-        task = AutoPickupTask(executor, mock.MagicMock())
+        task = AutoPickupTask(executor, SimpleNamespace(tr=str))
         task.config = dict(task.default_config, 拾取=False, 拾取黑名单="尘石，红果")
         task.config[option] = True
         task.send_key = mock.Mock(return_value=True)
@@ -166,5 +167,5 @@ class TestToolGatheringTask(unittest.TestCase):
             for frame in (self.world, wrong_row, ambiguous, None):
                 self.assertFalse(task._can_collect(frame))
             for unavailable in (FeatureList.interact_collect_key, feature):
-                task.feature_exists = mock.Mock(side_effect=lambda feature: feature != unavailable)
+                task.feature_exists = mock.Mock(side_effect=lambda name, missing=unavailable: name != missing)
                 self.assertFalse(task._can_collect(ore))

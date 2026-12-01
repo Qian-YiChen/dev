@@ -16,11 +16,11 @@ from src.tasks.test.test_interaction_task import TestInteractionTask
 from src.tasks.test.test_screenshot_task import TestScreenshotTask
 from src.tasks.test.test_treasure_band_task import TestTreasureBandTask
 from src.tasks.test.test_ui_navigate_task import TestUINavigateTask
+from src.tasks.trigger.auto_minigame_task import AutoMinigameTask
 from src.tasks.trigger.auto_pickup_task import AutoPickupTask
 from src.tasks.trigger.auto_sprint_task import AutoSprintTask
 from src.tasks.trigger.skip_dialog_task import SkipDialogTask
 from src.tasks.trigger.star_link_assist_task import StarLinkAssistTask
-from src.tasks.trigger.auto_minigame_task import AutoMinigameTask
 
 #: 纯调试任务：应满足 visible == debug
 DEBUG_TASKS = [TestScreenshotTask, TestInteractionTask, TestTreasureBandTask, TestUINavigateTask]

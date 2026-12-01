@@ -161,7 +161,7 @@ class TestMinigameTriggers(unittest.TestCase):
         scenes = {"祖赞卡之梯": screenshot(JENGA), "音游": screenshot(RHYTHM), "宝箱开锁": chest_frame}
         handlers = {"祖赞卡之梯": task._place_totems, "音游": task._play_song, "宝箱开锁": task._unlock_chest}
         for flags in product((False, True), repeat=3):
-            task.config.update(zip(scenes, flags))
+            task.config.update(zip(scenes, flags, strict=True))
             for scene, frame in scenes.items():
                 with self.subTest(flags=flags, scene=scene):
                     self.executor.nullable_frame.return_value = frame
@@ -178,7 +178,7 @@ class TestMinigameTriggers(unittest.TestCase):
                 task.config[game] = True
                 self.executor.nullable_frame.return_value = frame
                 # The executor can pause and resume while a new frame is pending.
-                def next_frame():
+                def next_frame(game=game, frame=frame):
                     task.config[game] = False
                     return frame
 

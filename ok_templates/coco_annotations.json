@@ -301,14 +301,14 @@
       "height": 1080
     },
     {
-      "id": 67,
-      "file_name": "gathering_mining.png",
+      "id": 69,
+      "file_name": "1.png",
       "width": 1920,
       "height": 1080
     },
     {
-      "id": 68,
-      "file_name": "gathering_logging.png",
+      "id": 71,
+      "file_name": "3.png",
       "width": 1920,
       "height": 1080
     }
@@ -536,6 +536,19 @@
       "iscrowd": 0
     },
     {
+      "id": 18,
+      "image_id": 71,
+      "category_id": 7,
+      "bbox": [
+        1154,
+        554,
+        31,
+        30
+      ],
+      "area": 930,
+      "iscrowd": 0
+    },
+    {
       "id": 19,
       "image_id": 23,
       "category_id": 13,
@@ -559,6 +572,19 @@
         10
       ],
       "area": 110,
+      "iscrowd": 0
+    },
+    {
+      "id": 21,
+      "image_id": 69,
+      "category_id": 14,
+      "bbox": [
+        1154,
+        554,
+        31,
+        30
+      ],
+      "area": 930,
       "iscrowd": 0
     },
     {
@@ -1080,32 +1106,6 @@
       ],
       "area": 4270,
       "iscrowd": 0
-    },
-    {
-      "id": 99,
-      "image_id": 67,
-      "category_id": 67,
-      "bbox": [
-        1154,
-        554,
-        31,
-        30
-      ],
-      "area": 930,
-      "iscrowd": 0
-    },
-    {
-      "id": 100,
-      "image_id": 68,
-      "category_id": 68,
-      "bbox": [
-        1154,
-        554,
-        31,
-        30
-      ],
-      "area": 930,
-      "iscrowd": 0
     }
   ],
   "categories": [
@@ -1132,6 +1132,11 @@
     {
       "id": 6,
       "name": "account_switch"
+    },
+    {
+      "id": 7,
+      "name": "interact_mining",
+      "supercategory": ""
     },
     {
       "id": 8,
@@ -1161,6 +1166,11 @@
     {
       "id": 13,
       "name": "menu_backpack",
+      "supercategory": ""
+    },
+    {
+      "id": 14,
+      "name": "interact_logging",
       "supercategory": ""
     },
     {
@@ -1396,16 +1406,6 @@
     {
       "id": 66,
       "name": "mail_claimed_popup",
-      "supercategory": ""
-    },
-    {
-      "id": 67,
-      "name": "interact_mining",
-      "supercategory": ""
-    },
-    {
-      "id": 68,
-      "name": "interact_logging",
       "supercategory": ""
     }
   ]

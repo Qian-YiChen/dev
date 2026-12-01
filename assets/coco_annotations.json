@@ -790,7 +790,7 @@
     {
       "id": 60,
       "image_id": 2,
-      "category_id": 67,
+      "category_id": 7,
       "bbox": [
         1154,
         554,
@@ -803,7 +803,7 @@
     {
       "id": 61,
       "image_id": 3,
-      "category_id": 68,
+      "category_id": 14,
       "bbox": [
         1154,
         554,
@@ -840,6 +840,11 @@
       "name": "account_switch"
     },
     {
+      "id": 7,
+      "name": "interact_mining",
+      "supercategory": ""
+    },
+    {
       "id": 8,
       "name": "skip_confirm",
       "supercategory": ""
@@ -867,6 +872,11 @@
     {
       "id": 13,
       "name": "menu_backpack",
+      "supercategory": ""
+    },
+    {
+      "id": 14,
+      "name": "interact_logging",
       "supercategory": ""
     },
     {
@@ -1102,16 +1112,6 @@
     {
       "id": 66,
       "name": "mail_claimed_popup",
-      "supercategory": ""
-    },
-    {
-      "id": 67,
-      "name": "interact_mining",
-      "supercategory": ""
-    },
-    {
-      "id": 68,
-      "name": "interact_logging",
       "supercategory": ""
     }
   ]

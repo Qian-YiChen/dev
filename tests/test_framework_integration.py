@@ -11,8 +11,8 @@ from ok.core import start_controller
 from ok.device.DeviceManager import DeviceManager
 from ok.ui.qt.tasks import config_form
 from ok.ui.qt.tasks.tasks_page import TaskDetail
-from ok.util.config import Config
 from ok.util import window as ok_window
+from ok.util.config import Config
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication

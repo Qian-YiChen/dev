@@ -63,7 +63,7 @@ class AutoPickupTask(BaseGameTask, TriggerTask):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.name = "自动收集"
+        self.name = self.tr("自动收集")
         self.description = self.tr("按已启用的类别自动拾取、挖矿或砍树。")
         self.icon = Icons.Trigger
         self.default_config.update({"挖矿": False, "砍树": False, "拾取": True})
